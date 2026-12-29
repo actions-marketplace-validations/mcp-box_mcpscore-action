@@ -5,9 +5,60 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Users reference the action by its floating major tag (`@v1`), which every
-release in the 1.x line moves; `@v1.3.0` pins one release.
+release in the 1.x line moves; `@v1.4.1` pins one release.
 
 ## [Unreleased]
+
+## [1.4.1] - 2026-12-13
+
+A hardening release. Text from an audited server can no longer add action
+outputs or put links, images or mentions in the PR comment, and the comment
+token is kept away from the step that runs pull request code unless the
+action comments. Outputs and scores are unchanged for well-formed reports.
+
+### Security
+
+- **The comment token stays out of the audit step unless the action
+  comments.** With `comment: false`, the step that runs the audited server
+  (code from the pull request, for a local target) no longer has
+  `github-token` in its environment. The README's local-server and smoke
+  examples now pin actions to commit SHAs, check out with
+  `persist-credentials: false`, set `timeout-minutes` and say to run pull
+  request code on GitHub-hosted runners only.
+- **Report strings can no longer add outputs or live Markdown.** Every
+  output is written to `GITHUB_OUTPUT` in the delimiter form, so a line break
+  in a value (a server's protocol version, say) cannot add a second key such
+  as `percentage`. Report text in the PR comment and job summary (target,
+  versions, rule ids, config source) renders as inline code, so it cannot
+  carry links, images, HTML or mentions. Error lines escape line breaks.
+  Output names and values are unchanged for well-formed reports.
+- A version with seven or more hex characters in a row (`1234567`,
+  `deadbeef`) renders as inline code in the PR comment and job summary, so
+  GitHub cannot autolink it as a commit.
+
+## [1.4.0] - 2026-12-05
+
+### Added
+
+- **`fail-on` input: fail the job on a severity.** Set it to `critical`,
+  `high`, `medium` or `low` and the job fails on any failed rule counted in
+  the score at or above it, whatever the score. A partial audit is judged on
+  the checks that ran, and the error line says so. An unknown value, or a
+  `--fail-on` also passed through `args`, fails the job before the audit.
+- **`junit-path` input: the audit as JUnit XML**, one test case per rule,
+  written before any gate runs, for test-report steps and artifacts. Its own
+  file: `-`, `report-path` or `sarif-path` fail the job before the audit, as
+  does a `--junit` also passed through `args`.
+- The comment and job summary list the report's blocking failures (failed
+  HIGH and CRITICAL rules) above the score breakdown.
+
+Both inputs need mcpscore 1.35.0 or later, which the default `version`
+(latest) satisfies; an older `version` fails the job with a message naming
+the input and the release it needs.
+
+### Changed
+
+- The action installs uv with `astral-sh/setup-uv` v10.4.0 (was v10.2.0).
 
 ## [1.3.0] - 2026-10-17
 
@@ -102,7 +153,9 @@ release in the 1.x line moves; `@v1.3.0` pins one release.
   that updates in place, expose every score as a step output, and write the
   JSON report to the run.
 
-[Unreleased]: https://github.com/mcp-box/mcpscore-action/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/mcp-box/mcpscore-action/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/mcp-box/mcpscore-action/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/mcp-box/mcpscore-action/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/mcp-box/mcpscore-action/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/mcp-box/mcpscore-action/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/mcp-box/mcpscore-action/compare/v1.1.0...v1.1.1
